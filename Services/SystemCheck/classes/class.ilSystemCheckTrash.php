@@ -142,13 +142,17 @@ class ilSystemCheckTrash
             $sub_nodes = $this->readDeleted((int) ($deleted_info['tree'] ?? 0));
 
             foreach ($sub_nodes as $sub_num => $subnode_info) {
-                $ref_obj = ilObjectFactory::getInstanceByRefId((int) ($subnode_info['child'] ?? 0), false);
-                if (!$ref_obj instanceof ilObject) {
-                    continue;
-                }
+                try {
+                    $ref_obj = ilObjectFactory::getInstanceByRefId((int) ($subnode_info['child'] ?? 0), false);
+                    if (!$ref_obj instanceof ilObject) {
+                        continue;
+                    }
 
-                $ref_obj->delete();
-                ilTree::_removeEntry((int) ($subnode_info['tree'] ?? 0), (int) ($subnode_info['child'] ?? 0));
+                    $ref_obj->delete();
+                    ilTree::_removeEntry((int) ($subnode_info['tree'] ?? 0), (int) ($subnode_info['child'] ?? 0));
+                } catch (Exception $e) {
+                    $this->logger->error("Deleting {$subnode_info['child']} failed with exception: " . $e->getMessage());
+                }
             }
         }
     }
